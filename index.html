@@ -44,9 +44,11 @@ svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:
 .flex{margin-bottom:14px}
 #add{background:var(--accent);color:#171429;border:0;font-weight:600}
 #add:hover{background:#cbbcff}
-.row{display:grid;grid-template-columns:29% 1fr 76px 118px 100px 34px;gap:16px;padding:13px 20px;align-items:center;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:27% 1fr 76px 118px 90px 105px 34px;gap:12px;padding:13px 20px;align-items:center;border-top:1px solid var(--line)}
 .head{border:0;font-size:13px;color:var(--dim);padding-block:12px}
-.week{text-align:right;font-weight:500}
+.week,.daily{text-align:right;font-weight:500;white-space:nowrap}
+.daily{color:var(--accent)}
+.head .daily{color:inherit}
 .name{min-width:0}
 .name .dot{width:12px;height:12px}
 .name input{background:transparent;border:1px solid transparent;padding:7px 5px;border-radius:6px;width:100%;text-overflow:ellipsis}
@@ -66,7 +68,7 @@ details p{margin-top:9px;max-width:760px}
 #notice{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);padding:12px 18px;background:#373947;border-radius:10px;width:max-content;max-width:94%}
 [hidden]{display:none!important}
 @media(max-width:850px){
-.row{grid-template-columns:30% 1fr 64px 108px 80px 28px;gap:8px;padding-inline:12px}
+.row{grid-template-columns:26% 1fr 64px 108px 80px 103px 28px;gap:8px;padding-inline:12px}
 #overview{padding:20px}
 .settings{flex-wrap:wrap}
 }
@@ -78,9 +80,11 @@ main{width:92%}header{align-items:start;flex-direction:column;gap:16px}
 #chart{height:24px;margin-top:18px}
 .settings{gap:8px}.settings input[type=range]{flex:1}#base{margin:0;width:100%;text-align:left;font-size:13px}
 .head{display:none}
-.row{grid-template-columns:1fr 60px 105px 30px;grid-template-areas:"name name week del" "slider num unit unit"}
+.row{grid-template-columns:1fr 60px 105px 30px;grid-template-areas:"name name name del" "slider num unit unit" "week week daily daily"}
 .row:first-child{border:0}
-.name{grid-area:name;gap:4px}.week{grid-area:week;font-size:14px}.delete{grid-area:del}
+.name{grid-area:name;gap:4px}.week{grid-area:week;text-align:left;font-size:13px}.daily{grid-area:daily;font-size:13px}
+.week:before,.daily:before{color:var(--dim);font-weight:400}
+.week:before{content:"Неделя "}.daily:before{content:"В день "}.delete{grid-area:del}
 .row select{grid-area:unit}.row input[type=range]{grid-area:slider}.row input[type=number]{grid-area:num}
 input,select,input[type=number]{font-size:16px}
 #add{padding-inline:10px}#add span{display:none}
@@ -111,7 +115,7 @@ input,select,input[type=number]{font-size:16px}
 </section>
 <div class="flex"><h2>Категории</h2><button id="add"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>Добавить<span>категорию</span></button></div>
 <section class="card">
-<div class="row head"><span>Название</span><span>Часы</span><span style="text-align:center">Значение</span><span>Период</span><span class="week">За неделю</span></div>
+<div class="row head"><span>Название</span><span>Часы</span><span style="text-align:center">Значение</span><span>Период</span><span class="week">За неделю</span><span class="daily">Среднее в день</span></div>
 <div id="rows"></div></section>
 <p class="hint">Нажмите на название, чтобы изменить его. <span id="storage"></span></p>
 <details><summary><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></svg>Как считается резерв?</summary>
@@ -125,7 +129,8 @@ input,select,input[type=number]{font-size:16px}
 <input type="range" min="0" step=".1" aria-label="Количество часов">
 <input type="number" min="0" step="any" aria-label="Часы">
 <select aria-label="Период"><option value="day">В день</option><option value="week">В неделю</option></select>
-<output class="week"></output>
+<output class="week" aria-label="За неделю"></output>
+<output class="daily" aria-label="В среднем за день"></output>
 <button class="delete" aria-label="Удалить"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg></button>
 </div>
 </template>
@@ -165,6 +170,12 @@ function save(){
  catch{$('storage').textContent='Автосохранение недоступно. Используйте экспорт JSON.'}
 }
 const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:4});
+function dailyAverage(hours){
+ const raw=hours*60/7, minutes=Math.round(raw);
+ if(raw>0 && !minutes)return '< 1 мин';
+ const h=Math.floor(minutes/60), m=minutes%60;
+ return [h && h+' ч', (m || !h) && m+' мин'].filter(Boolean).join(' ');
+}
 const weekly=c=>c.hours*(c.unit==='day'?7:1);
 function update(){
  const list=state.categories, basic=list.filter(c=>c.baseId);
@@ -210,7 +221,7 @@ function render(){
  for(const c of state.categories){
   const row=$('item').content.firstElementChild.cloneNode(true);
   row.style.setProperty('--c',c.color);
-  const [name,slider,field,unit,out,del]=row.querySelectorAll('input,select,output,button');
+  const [name,slider,field,unit,out,daily,del]=row.querySelectorAll('input,select,output,button');
   name.value=c.name;unit.value=c.unit;
   function describe(){
    row.setAttribute('role','group');row.setAttribute('aria-label',c.name);
@@ -222,7 +233,10 @@ function render(){
   name.onkeydown=e=>{if(e.key==='Enter')name.blur()};
   function limits(){slider.max=field.max=c.unit==='day'?24:168}
   limits();
-  const sync=bind(slider,field,()=>c.hours,n=>c.hours=n,()=>out.textContent=fmt(weekly(c))+' ч');
+  const sync=bind(slider,field,()=>c.hours,n=>c.hours=n,()=>{
+   out.textContent=fmt(weekly(c))+' ч';
+   daily.textContent=dailyAverage(weekly(c));
+  });
   unit.onchange=()=>{
    c.hours=weekly(c)/(unit.value==='day'?7:1);c.unit=unit.value;limits();sync();change();
   };
