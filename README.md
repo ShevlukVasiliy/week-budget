@@ -2,7 +2,7 @@
 
 **Сколько из 168 часов недели можно отдать новому проекту?** Калькулятор складывает ежедневные и еженедельные занятия, откладывает резерв на непредвиденные дела и показывает свободное время. В исходном плане остаётся всего **24 минуты**.
 
-[Скачать проект](https://github.com/ShevlukVasiliy/week-budget/archive/refs/heads/main.zip) · [Посмотреть код](index.html)
+[**Открыть калькулятор**](https://shevlukvasiliy.github.io/week-budget/) · [Скачать проект](https://github.com/ShevlukVasiliy/week-budget/archive/refs/heads/main.zip) · [Посмотреть код](index.html)
 
 ![Калькулятор с исходным планом на неделю](preview.png)
 
