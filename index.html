@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Бюджет времени за неделю</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#101115;--card:#191b21;--line:#2b2d35;--dim:#a4a7b5;--accent:#b6a2ff;--green:#68dfb4;--red:#ff8088;--stripe:repeating-linear-gradient(120deg,#707586 0 4px,#545968 4px 7px)}
+body{margin:0;background:var(--bg);color:#f4f4f8;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1040px,94%);margin:clamp(20px,4vw,56px) auto 70px}
+header,.flex,nav,button,.metric label,.legend,.name,.settings,summary{display:flex;align-items:center;gap:9px}
+header,.flex,summary{justify-content:space-between}
+h1,h2,p{margin:0}
+h1{font-size:clamp(25px,3vw,34px);letter-spacing:-1px;line-height:1.2}
+h2{font-size:21px;letter-spacing:-.45px}
+header p{color:var(--dim);margin-top:6px}
+button,input,select{font:inherit;color:inherit;min-width:0}
+button,select,input[type=number]{height:38px;background:#22242c;border:1px solid #353842;border-radius:9px;padding:0 12px;font-size:14px}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{background:#30333e}
+svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card{border:1px solid var(--line);border-radius:18px;background:var(--card)}
+#overview{padding:26px 28px;margin:26px 0 30px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr)}
+.metric{padding-left:clamp(16px,3.4vw,50px);border-left:1px solid var(--line)}
+.metric:first-child{padding:0;border:0}
+.metric label,.legend,.settings,.hint{font-size:14px;color:var(--dim)}
+.metric output{font-size:clamp(25px,3.4vw,38px);font-weight:600;letter-spacing:-1px;display:block;margin-top:4px;line-height:1.25;overflow-wrap:anywhere}
+.metric output:after{content:" ч";font-size:.58em;font-weight:500}
+#left{color:var(--green)}
+.over #left,#warning,.delete:hover{color:var(--red)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--c)}
+#chart{display:flex;gap:2px;height:32px;border-radius:8px;overflow:hidden;margin:24px 0 13px}
+#chart span{background:var(--c);min-width:1px}
+.legend{gap:10px 19px;flex-wrap:wrap;font-size:13px}
+.legend span{display:flex;align-items:center;gap:6px;overflow-wrap:anywhere;max-width:100%}
+.settings{border-top:1px solid var(--line);padding-top:18px;margin-top:22px;gap:14px}
+.settings label{color:inherit;font-weight:500}
+.settings input[type=range]{max-width:215px;--c:var(--accent)}
+.settings div{display:flex;align-items:center;gap:6px}
+#base{margin-left:auto;text-align:right}
+#warning{margin-top:15px;font-weight:600}
+.flex{margin-bottom:14px}
+#add{background:var(--accent);color:#171429;border:0;font-weight:600}
+#add:hover{background:#cbbcff}
+.row{display:grid;grid-template-columns:29% 1fr 76px 118px 100px 34px;gap:16px;padding:13px 20px;align-items:center;border-top:1px solid var(--line)}
+.head{border:0;font-size:13px;color:var(--dim);padding-block:12px}
+.week{text-align:right;font-weight:500}
+.name{min-width:0}
+.name .dot{width:12px;height:12px}
+.name input{background:transparent;border:1px solid transparent;padding:7px 5px;border-radius:6px;width:100%;text-overflow:ellipsis}
+.name input:hover,.name input:focus{border-color:#414553}
+input[type=number]{width:100%;text-align:center;padding:0 3px;appearance:textfield}
+input::-webkit-inner-spin-button{appearance:none}
+input[type=number]:invalid{border-color:var(--red)}
+#percent{width:56px}
+input[type=range]{appearance:none;width:100%;min-width:0;margin:0;height:26px;cursor:pointer;background:linear-gradient(to right,var(--c) var(--pos),#373a46 var(--pos)) center/100% 6px no-repeat}
+input[type=range]::-webkit-slider-thumb{appearance:none;background:var(--c);width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 3px var(--card)}
+input[type=range]::-moz-range-thumb{background:var(--c);width:16px;height:16px;border-radius:50%;border:none}
+.delete{justify-content:center;background:none;border:none;padding:0;color:#9598a6}
+.hint{margin:14px 2px}
+details{color:var(--dim);font-size:14px;margin-top:22px}
+summary{justify-content:start;width:fit-content}
+details p{margin-top:9px;max-width:760px}
+#notice{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);padding:12px 18px;background:#373947;border-radius:10px;width:max-content;max-width:94%}
+[hidden]{display:none!important}
+@media(max-width:850px){
+.row{grid-template-columns:30% 1fr 64px 108px 80px 28px;gap:8px;padding-inline:12px}
+#overview{padding:20px}
+.settings{flex-wrap:wrap}
+}
+@media(max-width:700px){
+main{width:92%}header{align-items:start;flex-direction:column;gap:16px}
+.metrics{grid-template-columns:1fr 1fr;gap:18px 0}
+.metric:nth-child(odd){border:0;padding:0}
+#overview{margin:18px 0 24px;padding:16px}
+#chart{height:24px;margin-top:18px}
+.settings{gap:8px}.settings input[type=range]{flex:1}#base{margin:0;width:100%;text-align:left;font-size:13px}
+.head{display:none}
+.row{grid-template-columns:1fr 60px 105px 30px;grid-template-areas:"name name week del" "slider num unit unit"}
+.row:first-child{border:0}
+.name{grid-area:name;gap:4px}.week{grid-area:week;font-size:14px}.delete{grid-area:del}
+.row select{grid-area:unit}.row input[type=range]{grid-area:slider}.row input[type=number]{grid-area:num}
+input,select,input[type=number]{font-size:16px}
+#add{padding-inline:10px}#add span{display:none}
+.legend{gap:6px 12px}.metric label{font-size:13px}
+}
+</style>
+<main>
+<header>
+<div><h1>Бюджет времени</h1><p>План на неделю</p></div>
+<nav>
+<button id="importBtn"><svg viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>Импорт</button>
+<button id="exportBtn"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Экспорт JSON</button>
+<input type="file" id="file" accept=".json,application/json" hidden>
+</nav></header>
+<section id="overview" class="card" aria-label="Итоги недели">
+<div class="metrics">
+<div class="metric"><label for="total">Всего</label><output id="total">168</output></div>
+<div class="metric"><label for="busy"><i class="dot" style="--c:var(--accent)"></i>Занято</label><output id="busy"></output></div>
+<div class="metric"><label for="reserve"><i class="dot" style="--c:var(--stripe)"></i>Резерв</label><output id="reserve"></output></div>
+<div class="metric"><label for="left" id="leftLabel">Остаток</label><output id="left"></output></div>
+</div>
+<p id="warning" hidden role="alert"></p>
+<div id="chart" role="img"></div><div class="legend" id="legend"></div>
+<div class="settings">
+<label for="percent">Резерв</label><input type="range" id="rate" aria-label="Процент резерва" min="0" max="100" step=".1">
+<div><input type="number" id="percent" min="0" max="100" step="any">%</div><span id="base"></span>
+</div>
+</section>
+<div class="flex"><h2>Категории</h2><button id="add"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>Добавить<span>категорию</span></button></div>
+<section class="card">
+<div class="row head"><span>Название</span><span>Часы</span><span style="text-align:center">Значение</span><span>Период</span><span class="week">За неделю</span></div>
+<div id="rows"></div></section>
+<p class="hint">Нажмите на название, чтобы изменить его. <span id="storage"></span></p>
+<details><summary><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></svg>Как считается резерв?</summary>
+<p id="formula"></p><p>Новые категории влияют только на занятое время. Смена периода сохраняет недельный объём. Свободные часы остаются нераспределёнными.</p>
+</details>
+<div id="notice" hidden role="status"></div>
+</main>
+<template id="item">
+<div class="row">
+<div class="name"><i class="dot"></i><input type="text" maxlength="100" aria-label="Название категории"></div>
+<input type="range" min="0" step=".1" aria-label="Количество часов">
+<input type="number" min="0" step="any" aria-label="Часы">
+<select aria-label="Период"><option value="day">В день</option><option value="week">В неделю</option></select>
+<output class="week"></output>
+<button class="delete" aria-label="Удалить"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg></button>
+</div>
+</template>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), key='week-budget-v1';
+const colors=['#aa94ff','#ffb479','#70c9ff','#f18eb7','#f1d473','#708dfb','#5dd2cd','#cf9df2','#98cf78','#f58c78'];
+const fixed=['sleep','home','sport','walk','travel'];
+const initial=['Сон','Быт, питание, гигиена','Спорт','Прогулки','Передвижение','Работа','Личный контент'];
+let state={version:1,percent:35,categories:initial.map((name,i)=>({
+ name,unit:i<5?'day':'week',hours:[8,3,1.5,1.5,2,30,6][i],baseId:fixed[i]??null,color:colors[i]
+}))};
+const valid=(n,max)=>Number.isFinite(n)&&n>=0&&n<=max;
+function parse(raw){
+ const data=JSON.parse(raw),seen=new Set();
+ if(data.version!==1||!valid(data.percent,100)||!Array.isArray(data.categories))throw Error();
+ const categories=data.categories.map(({name,unit,hours,baseId,color})=>{
+  if(typeof name!=='string'||!name.trim()||name.length>100||!['day','week'].includes(unit)||
+    !valid(hours,unit==='day'?24:168)||typeof color!=='string'||!/^#[a-f\d]{6}$/i.test(color))throw Error();
+  if(baseId!==null){
+   if(!fixed.includes(baseId)||seen.has(baseId))throw Error();
+   seen.add(baseId);
+  }
+  return {name:name.trim(),unit,hours,baseId,color};
+ });
+ return {version:1,percent:data.percent,categories};
+}
+let timer;
+function message(s){
+ $('notice').textContent=s;$('notice').hidden=false;
+ clearTimeout(timer);timer=setTimeout(()=>$('notice').hidden=true,4000);
+}
+try{const raw=localStorage.getItem(key);if(raw)state=parse(raw)}
+catch{message('Сохранённые данные недоступны. Загружен исходный план.')}
+function save(){
+ try{localStorage.setItem(key,JSON.stringify(state));$('storage').textContent='Изменения сохраняются автоматически.'}
+ catch{$('storage').textContent='Автосохранение недоступно. Используйте экспорт JSON.'}
+}
+const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:4});
+const weekly=c=>c.hours*(c.unit==='day'?7:1);
+function update(){
+ const list=state.categories, basic=list.filter(c=>c.baseId);
+ const sum=items=>items.reduce((a,c)=>a+weekly(c),0);
+ const busy=sum(list),base=Math.max(0,168-sum(basic)), reserve=base*state.percent/100;
+ const left=+(168-busy-reserve).toFixed(10);
+ $('busy').textContent=fmt(busy);$('reserve').textContent=fmt(reserve);$('left').textContent=fmt(left);
+ $('overview').classList.toggle('over',left<0);
+ $('warning').hidden=left>=0;
+ $('warning').textContent=left<0?'Бюджет превышен на '+fmt(-left)+' ч. Диаграмма показывает все запланированные часы с резервом.':'';
+ $('base').textContent=fmt(state.percent)+' % от '+fmt(base)+' ч = '+fmt(reserve)+' ч';
+ $('formula').textContent='Из 168 ч вычитаются часы следующих категорий — '+(basic.map(c=>c.name).join(', ')||'нет категорий')+'. От оставшегося времени берётся выбранный процент. Минимальный резерв — 0 ч.';
+ const parts=list.map(c=>[c.name,weekly(c),c.color]);
+ parts.push(['Резерв',reserve,'var(--stripe)'],['Остаток',left,'var(--green)']);
+ $('chart').replaceChildren();$('legend').replaceChildren();
+ const descriptions=[];
+ for(const [name,h,color] of parts){
+  if(h<=0)continue;
+  const bar=document.createElement('span'),label=document.createElement('span'),dot=document.createElement('i');
+  bar.style.flex=h+' 1 0';dot.className='dot';
+  for(const el of [bar,dot])el.style.setProperty('--c',color);
+  bar.title=label.title=name+' — '+fmt(h)+' ч';descriptions.push(bar.title);
+  label.append(dot,name);$('chart').append(bar);$('legend').append(label);
+ }
+ $('chart').setAttribute('aria-label',descriptions.join(', '));
+}
+function change(){update();save()}
+function bind(slider,field,get,set,refresh=()=>{}){
+ function sync(){
+  slider.value=get();slider.style.setProperty('--pos',100*get()/slider.max+'%');
+  if(document.activeElement!==field)field.value=+get().toFixed(8);
+  refresh();
+ }
+ slider.oninput=()=>{set(+slider.value);field.value=slider.value;sync();change()};
+ field.oninput=()=>{if(valid(field.valueAsNumber,+field.max)){set(field.valueAsNumber);sync();change()}};
+ field.onblur=()=>{field.value=+get().toFixed(8)};
+ field.onkeydown=e=>{if(e.key==='Enter')field.blur()};
+ sync();return sync;
+}
+function render(){
+ bind($('rate'),$('percent'),()=>state.percent,n=>state.percent=n);
+ $('rows').replaceChildren();
+ for(const c of state.categories){
+  const row=$('item').content.firstElementChild.cloneNode(true);
+  row.style.setProperty('--c',c.color);
+  const [name,slider,field,unit,out,del]=row.querySelectorAll('input,select,output,button');
+  name.value=c.name;unit.value=c.unit;
+  function describe(){
+   row.setAttribute('role','group');row.setAttribute('aria-label',c.name);
+   name.title=c.name;del.title='Удалить «'+c.name+'»';del.setAttribute('aria-label',del.title);
+  }
+  describe();
+  name.oninput=()=>{if(name.value.trim()){c.name=name.value.trim();describe();change()}};
+  name.onblur=()=>name.value=c.name;
+  name.onkeydown=e=>{if(e.key==='Enter')name.blur()};
+  function limits(){slider.max=field.max=c.unit==='day'?24:168}
+  limits();
+  const sync=bind(slider,field,()=>c.hours,n=>c.hours=n,()=>out.textContent=fmt(weekly(c))+' ч');
+  unit.onchange=()=>{
+   c.hours=weekly(c)/(unit.value==='day'?7:1);c.unit=unit.value;limits();sync();change();
+  };
+  del.onclick=()=>{
+   if(c.hours&&!confirm('Удалить категорию «'+c.name+'»?'))return;
+   state.categories.splice(state.categories.indexOf(c),1);row.remove();change();
+  };
+  $('rows').append(row);
+ }
+ update();
+}
+$('add').onclick=()=>{
+ const list=state.categories;
+ list.push({name:'Новая категория',unit:'week',hours:0,baseId:null,color:colors.find(v=>!list.some(c=>c.color===v))||colors[list.length%colors.length]});
+ render();save();const input=$('rows').lastElementChild.querySelector('input');input.focus();input.select();
+};
+$('exportBtn').onclick=()=>{
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));
+ link.download='week-budget.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);
+};
+$('importBtn').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;e.target.value='';
+ try{
+  const next=parse(await file.text());
+  if(!confirm('Заменить текущий план данными из файла?'))return;
+  state=next;render();save();message('План импортирован');
+ }catch{message('Не удалось прочитать план. Проверьте формат JSON.')}
+};
+render();
+</script>
+</html>
