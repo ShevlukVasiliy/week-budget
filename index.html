@@ -109,7 +109,7 @@ input,select,input[type=number]{font-size:16px}
 <p id="warning" hidden role="alert"></p>
 <div id="chart" role="img"></div><div class="legend" id="legend"></div>
 <div class="settings">
-<label for="percent">Резерв</label><input type="range" id="rate" aria-label="Процент резерва" min="0" max="100" step=".1">
+<label for="percent">Резерв</label><input type="range" id="rate" aria-label="Процент резерва" min="0" max="100" step="1">
 <div><input type="number" id="percent" min="0" max="100" step="any">%</div><span id="base"></span>
 </div>
 </section>
@@ -126,7 +126,7 @@ input,select,input[type=number]{font-size:16px}
 <template id="item">
 <div class="row">
 <div class="name"><i class="dot"></i><input type="text" maxlength="100" aria-label="Название категории"></div>
-<input type="range" min="0" step=".1" aria-label="Количество часов">
+<input type="range" min="0" step="0.5" aria-label="Количество часов">
 <input type="number" min="0" step="any" aria-label="Часы">
 <select aria-label="Период"><option value="day">В день</option><option value="week">В неделю</option></select>
 <output class="week" aria-label="За неделю"></output>
@@ -204,15 +204,45 @@ function update(){
 }
 function change(){update();save()}
 function bind(slider,field,get,set,refresh=()=>{}){
- function sync(){
+ function sync(force=false){
   slider.value=get();slider.style.setProperty('--pos',100*get()/slider.max+'%');
-  if(document.activeElement!==field)field.value=+get().toFixed(8);
+  if(force||document.activeElement!==field)field.value=+get().toFixed(8);
   refresh();
  }
- slider.oninput=()=>{set(+slider.value);field.value=slider.value;sync();change()};
+ function applyValue(value){
+  set(Math.min(+slider.max,Math.max(0,value)));
+  field.value=+get().toFixed(8);
+  sync();change();
+ }
+ function increment(direction){applyValue(get()+direction*Number(slider.step))}
+ slider.title=slider.id==='rate'?'Шаг — 1 процентный пункт':'Шаг — 30 минут';
+ function pressTrack(e,x){
+  const rect=slider.getBoundingClientRect();
+  const center=rect.left+8+(rect.width-16)*slider.valueAsNumber/slider.max;
+  const distance=x-center;
+  if(Math.abs(distance)<=8)return; // Оставляем перетаскивание бегунка браузеру.
+  e.preventDefault();
+  slider.focus({preventScroll:true});
+  increment(Math.sign(distance));
+ }
+ slider.onpointerdown=e=>{
+  if(e.isPrimary && e.button===0 && e.pointerType!=='touch')pressTrack(e,e.clientX);
+ };
+ slider.ontouchstart=e=>{
+  if(e.touches.length===1)pressTrack(e,e.touches[0].clientX);
+ };
+ slider.oninput=()=>applyValue(slider.valueAsNumber);
+ function arrow(e){
+  const keys={ArrowUp:1,ArrowDown:-1,ArrowRight:1,ArrowLeft:-1};
+  if(e.target===field && !['ArrowUp','ArrowDown'].includes(e.key))return;
+  if(Object.hasOwn(keys,e.key)){
+   e.preventDefault();increment(keys[e.key]);
+  }
+ }
+ slider.onkeydown=arrow;
  field.oninput=()=>{if(valid(field.valueAsNumber,+field.max)){set(field.valueAsNumber);sync();change()}};
  field.onblur=()=>{field.value=+get().toFixed(8)};
- field.onkeydown=e=>{if(e.key==='Enter')field.blur()};
+ field.onkeydown=e=>{if(e.key==='Enter')field.blur();else arrow(e)};
  sync();return sync;
 }
 function render(){
@@ -238,7 +268,7 @@ function render(){
    daily.textContent=dailyAverage(weekly(c));
   });
   unit.onchange=()=>{
-   c.hours=weekly(c)/(unit.value==='day'?7:1);c.unit=unit.value;limits();sync();change();
+   c.hours=weekly(c)/(unit.value==='day'?7:1);c.unit=unit.value;limits();sync(true);change();
   };
   del.onclick=()=>{
    if(c.hours&&!confirm('Удалить категорию «'+c.name+'»?'))return;
